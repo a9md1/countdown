@@ -74,9 +74,40 @@ li.checked .t{text-decoration:line-through; color:var(--muted)}
 .stxt{font-family:"Reem Kufi",serif; font-weight:700; font-size:clamp(2.2rem,8vw,4rem)}
 .shint{min-height:1.5em; font-size:1.2rem}
 .sbtn{font:inherit; font-size:1.2rem; font-weight:500; cursor:pointer; border:0; border-radius:12px; padding:12px 28px; background:#fff; color:#000}
+
+.clock[hidden]{display:none}
+#intro{position:fixed; inset:0; z-index:20; background:#000; display:flex; align-items:center; justify-content:center; text-align:center; padding:24px; transition:opacity .6s, visibility .6s}
+#intro.out{opacity:0; visibility:hidden}
+.i-box{display:grid; gap:16px; justify-items:center}
+.i-small{color:var(--muted); font-size:1.25rem; opacity:0; animation:rise .8s ease .2s forwards}
+.i-name{font-family:"Reem Kufi",serif; font-weight:700; font-size:clamp(3rem,16vw,7rem); line-height:1.2; color:var(--accent); opacity:0; animation:rise 1s ease .6s forwards, glow 2.4s ease-in-out 1.6s infinite alternate}
+.i-line{width:0; height:3px; border-radius:2px; background:var(--accent); animation:grow 1s ease 1.2s forwards}
+.i-sub{color:var(--ink); font-size:1.2rem; opacity:0; animation:rise .8s ease 1.5s forwards}
+.i-btn{margin-top:12px; opacity:0; animation:rise .8s ease 2s forwards}
+.i-btn:focus-visible{outline:3px solid var(--accent); outline-offset:3px}
+@keyframes rise{from{opacity:0; transform:translateY(16px)} to{opacity:1; transform:none}}
+@keyframes grow{to{width:120px}}
+@keyframes glow{from{text-shadow:0 0 0 transparent} to{text-shadow:0 0 28px rgba(242,184,75,.55)}}
+@media (prefers-reduced-motion: reduce){
+.i-small,.i-name,.i-sub,.i-btn{animation:none; opacity:1}
+.i-line{animation:none; width:120px}
+}
+.bar{height:8px; background:var(--panel); border-radius:6px; overflow:hidden; margin-bottom:14px}
+.bar span{display:block; height:100%; width:0; background:var(--accent); transition:width .4s}
+.credit{text-align:center; color:var(--muted); margin-top:32px}
 </style>
 </head>
 <body>
+<div id="intro" role="dialog" aria-label="مقدمة">
+<div class="i-box">
+<div class="i-small">صُنع بواسطة</div>
+<div class="i-name" id="iname"></div>
+<div class="i-line"></div>
+<div class="i-sub">العد التنازلي للاختبار النهائي</div>
+<button class="sbtn i-btn" id="enter" type="button">ادخل</button>
+</div>
+</div>
+
 <main>
   <h1>الاختبار النهائي</h1>
 
@@ -95,7 +126,9 @@ li.checked .t{text-decoration:line-through; color:var(--muted)}
 
   <div class="head"><h2>المواد</h2><span id="count"></span></div>
   <p class="hint">حدد ما انتهيت منه</p>
+<div class="bar"><span id="bar"></span></div>
   <ul id="list"></ul>
+<p class="credit" id="credit"></p>
 </main>
 
 <div id="siren" role="alertdialog" aria-label="انتهى الوقت">
@@ -106,75 +139,87 @@ li.checked .t{text-decoration:line-through; color:var(--muted)}
 </div>
 
 <script>
+const MY_NAME = "A9md1";
+
 // الموعد: 20 ديسمبر 2026 الساعة 12:00 صباحًا بتوقيت الكويت (UTC+3)
 const TARGET = new Date("2026-12-20T00:00:00+03:00").getTime();
+const LATE = Date.now() >= TARGET; // الصفحة فُتحت بعد الموعد: بدون صفارة
 
 const ar = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
 const pad = n => ar(String(n).padStart(2, "0"));
 const $ = id => document.getElementById(id);
+const AC = window.AudioContext || window.webkitAudioContext;
+
+// ---- المقدمة ----
+$("iname").textContent = MY_NAME;
+$("credit").textContent = "صُنع بواسطة " + MY_NAME;
+
+let actx = null, osc = null, lfo = null, ended = false;
+
+$("enter").addEventListener("click", () => {
+  // الضغط على "ادخل" يسمح للمتصفح بتشغيل الصوت لاحقًا
+  try { if (AC && !actx) actx = new AC(); if (actx) actx.resume(); } catch(e) {}
+  $("intro").classList.add("out");
+  setTimeout(() => $("intro").remove(), 700);
+});
+$("enter").focus();
 
 // ---- صفارة الإنذار ----
-let ctx = null, osc = null, lfo = null, ended = false;
-
 function updateHint(){
-  $("shint").textContent = (ctx && ctx.state !== "running") ? "المس الشاشة لتشغيل الصوت" : "";
+  $("shint").textContent = (actx && actx.state !== "running") ? "المس الشاشة لتشغيل الصوت" : "";
 }
 function startSound(){
   try {
-    const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    ctx = new AC();
-    osc = ctx.createOscillator(); osc.type = "sawtooth"; osc.frequency.value = 950;
-    lfo = ctx.createOscillator(); lfo.frequency.value = 0.6;
-    const lg = ctx.createGain(); lg.gain.value = 350;
+    if (!actx) actx = new AC();
+    osc = actx.createOscillator(); osc.type = "sawtooth"; osc.frequency.value = 950;
+    lfo = actx.createOscillator(); lfo.frequency.value = 0.6;
+    const lg = actx.createGain(); lg.gain.value = 350;
     lfo.connect(lg); lg.connect(osc.frequency);
-    const vol = ctx.createGain(); vol.gain.value = 0.18;
-    osc.connect(vol); vol.connect(ctx.destination);
+    const vol = actx.createGain(); vol.gain.value = 0.18;
+    osc.connect(vol); vol.connect(actx.destination);
     osc.start(); lfo.start();
-    ctx.onstatechange = updateHint;
-    ctx.resume().then(updateHint).catch(updateHint);
+    actx.onstatechange = updateHint;
+    actx.resume().then(updateHint).catch(updateHint);
     updateHint();
   } catch(e) {}
 }
 function stopSiren(){
-  try { osc.stop(); lfo.stop(); ctx.close(); } catch(e) {}
-  ctx = null;
+  try { osc.stop(); lfo.stop(); } catch(e) {}
+  osc = lfo = null;
   $("siren").classList.remove("on");
 }
 $("siren").addEventListener("click", () => {
-  if (ctx && ctx.state !== "running") ctx.resume().then(updateHint).catch(() => {});
+  if (actx && actx.state !== "running") actx.resume().then(updateHint).catch(() => {});
 });
 $("stop").addEventListener("click", e => { e.stopPropagation(); stopSiren(); });
 
-function triggerEnd(){
-  if (ended) return;
-  ended = true;
-  $("siren").classList.add("on");
-  startSound();
+// ---- العد التنازلي ----
+let timer;
+function finish(){
+  $("clock").hidden = true;
+  $("done").hidden = false;
+  document.title = "حان وقت الاختبار، بالتوفيق!";
+  clearInterval(timer);
+  if (!LATE && !ended){
+    ended = true;
+    $("siren").classList.add("on");
+    startSound();
+  }
 }
-
 function tick(){
   const diff = TARGET - Date.now();
-  if (diff <= 0){
-    $("clock").hidden = true;
-    $("done").hidden = false;
-    document.title = "حان وقت الاختبار، بالتوفيق!";
-    triggerEnd();
-    clearInterval(timer);
-    return;
-  }
+  if (diff <= 0){ finish(); return; }
   const s = Math.floor(diff / 1000);
-  $("d").textContent = ar(Math.floor(s / 86400));
-  $("h").textContent = pad(Math.floor(s % 86400 / 3600));
-  $("m").textContent = pad(Math.floor(s % 3600 / 60));
-  $("s").textContent = pad(s % 60);
-
-  // العد التنازلي في عنوان التبويب
   const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600),
         m = Math.floor(s % 3600 / 60), sec = s % 60;
+  $("d").textContent = ar(d);
+  $("h").textContent = pad(h);
+  $("m").textContent = pad(m);
+  $("s").textContent = pad(sec);
   document.title = ar(d) + " يوم " + pad(h) + ":" + pad(m) + ":" + pad(sec) + " | الاختبار النهائي";
 }
-const timer = setInterval(tick, 1000);
+timer = setInterval(tick, 1000);
 tick();
 
 // ---- المواد (تُحفظ في المتصفح) ----
@@ -182,7 +227,6 @@ const SUBJECTS = ["اللغة العربية","الرياضيات","الكيمي
 const KEY = "exam-subjects-done-v1";
 let done = {};
 try { done = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e) {}
-
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(done)); } catch(e) {} }
 
 function render(){
@@ -191,7 +235,6 @@ function render(){
   SUBJECTS.forEach(name => {
     const li = document.createElement("li");
     if (done[name]) li.className = "checked";
-
     const label = document.createElement("label");
     const cb = document.createElement("input");
     cb.type = "checkbox"; cb.checked = !!done[name];
@@ -199,12 +242,12 @@ function render(){
     const box = document.createElement("span"); box.className = "box";
     const t = document.createElement("span"); t.className = "t"; t.textContent = name;
     label.append(cb, box, t);
-
     li.appendChild(label);
     ul.appendChild(li);
   });
   const n = SUBJECTS.filter(x => done[x]).length;
-  $("count").textContent = ar(n) + " من " + ar(SUBJECTS.length) + " تمت";
+  $("count").textContent = ar(n) + " من " + ar(SUBJECTS.length) + " تمت" + (n === SUBJECTS.length ? " 🎉" : "");
+  $("bar").style.width = (n / SUBJECTS.length * 100) + "%";
 }
 render();
 </script>
