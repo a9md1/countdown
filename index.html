@@ -26142,12 +26142,6 @@ var STRINGS = {
 		sketchTitle: "رسمة المذكرة التفاعلية",
 		tapsLabel: "دوسة",
 		tapHint: "اضغط على الرسمة لتغيير التعليق",
-		stressMeter: "مؤشر التوتر",
-		statusDone: "دحيح ومختم",
-		statusExamTime: "وقت اللجنة",
-		statusEmergency: "حالة طوارئ",
-		statusRising: "القلق بدأ يعلى",
-		statusChill: "الوضع رايق",
 		subjectsTitle: "المواد والدروس المطلوبة",
 		subjectsSub: "منهج الصف الحادي عشر العلمي · افتح أي مادة لتحديد الدروس أو إضافة مهام",
 		allDoneBadge: "ختمت المنهج",
@@ -26185,11 +26179,6 @@ var STRINGS = {
 		addSubjectPlaceholder: "أضف مادة إضافية...",
 		lessonsCountLabel: "الدروس:",
 		addBtn: "إضافة",
-		confidenceLabels: {
-			confident: "مرتاح",
-			okay: "نص ونص",
-			panic: "كارثة"
-		},
 		focusTitle: "مؤقت التركيز",
 		focusSub: "جلسات مذاكرة مركزة تُحسب وتُزامن تلقائيًا",
 		focusModes: [
@@ -26278,12 +26267,6 @@ var STRINGS = {
 		sketchTitle: "Interactive Sketch",
 		tapsLabel: "taps",
 		tapHint: "Tap the doodle for a new joke",
-		stressMeter: "Panic Meter",
-		statusDone: "Syllabus Master",
-		statusExamTime: "Exam Time",
-		statusEmergency: "High Alert",
-		statusRising: "Getting Tense",
-		statusChill: "All Chill",
 		subjectsTitle: "Subjects & Syllabus",
 		subjectsSub: "Grade 11 Science · Expand any subject to check off lessons or add tasks",
 		allDoneBadge: "100% Complete",
@@ -26321,11 +26304,6 @@ var STRINGS = {
 		addSubjectPlaceholder: "Add custom subject...",
 		lessonsCountLabel: "Lessons:",
 		addBtn: "Add",
-		confidenceLabels: {
-			confident: "Ready",
-			okay: "So-so",
-			panic: "Panic"
-		},
 		focusTitle: "Focus Timer",
 		focusSub: "Deep-work study sessions tracked & synced automatically",
 		focusModes: [
@@ -26371,7 +26349,7 @@ var STRINGS = {
 	}
 };
 // src/components/AnimatedMeme.tsx
-function AnimatedMeme({ lang, remainingMs, doneCount, totalCount, panicSubjectsCount, focusActive, pokes, useArabicNumerals, muted, onPoke }) {
+function AnimatedMeme({ lang, remainingMs, doneCount, totalCount, focusActive, pokes, useArabicNumerals, muted, onPoke }) {
 	const [jokeIdx, setJokeIdx] = (0, import_react.useState)(0);
 	const [pokeBurstKey, setPokeBurstKey] = (0, import_react.useState)(0);
 	const t = STRINGS[lang];
@@ -26379,21 +26357,6 @@ function AnimatedMeme({ lang, remainingMs, doneCount, totalCount, panicSubjectsC
 	const expired = remainingMs <= 0;
 	const hoursLeft = Math.max(0, remainingMs / 36e5);
 	const allDone = totalCount > 0 && doneCount >= totalCount;
-	const incompleteRatio = totalCount > 0 ? (totalCount - doneCount) / totalCount : 0;
-	const panicLevel = (0, import_react.useMemo)(() => {
-		if (allDone) return 5;
-		if (expired) return 100;
-		const timePressure = hoursLeft < 24 ? 55 : hoursLeft < 72 ? 35 : hoursLeft < 144 ? 20 : 10;
-		const loadPressure = Math.round(incompleteRatio * 35);
-		const panicPenalty = Math.min(20, panicSubjectsCount * 7);
-		return Math.min(100, Math.max(10, timePressure + loadPressure + panicPenalty));
-	}, [
-		allDone,
-		expired,
-		hoursLeft,
-		incompleteRatio,
-		panicSubjectsCount
-	]);
 	const activeJoke = (0, import_react.useMemo)(() => {
 		const hrs = formatNum(Math.ceil(hoursLeft), useArabicNumerals);
 		const taps = formatNum(pokes, useArabicNumerals);
@@ -26422,26 +26385,12 @@ function AnimatedMeme({ lang, remainingMs, doneCount, totalCount, panicSubjectsC
 		jokesPool,
 		jokeIdx
 	]);
-	const statusLabel = (0, import_react.useMemo)(() => {
-		if (allDone) return t.statusDone;
-		if (expired) return t.statusExamTime;
-		if (panicLevel >= 75) return t.statusEmergency;
-		if (panicLevel >= 45) return t.statusRising;
-		return t.statusChill;
-	}, [
-		allDone,
-		expired,
-		panicLevel,
-		t
-	]);
 	const handlePoke = () => {
 		setJokeIdx((prev) => (prev + 1) % jokesPool.length);
 		setPokeBurstKey((prev) => prev + 1);
-		soundEngine.playPoke(panicLevel, muted);
+		soundEngine.playPoke(35, muted);
 		onPoke();
 	};
-	const trembleAmp = allDone ? .8 : panicLevel >= 75 ? 3.5 : panicLevel >= 45 ? 2 : 1;
-	const trembleDuration = allDone ? 2.4 : panicLevel >= 75 ? .28 : panicLevel >= 45 ? .65 : 1.4;
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "relative flex flex-col items-center justify-between gap-4 rounded-xl bg-[#fffef9] dark:bg-[#1b1c20] ink-card p-4 sm:p-5 h-full",
 		children: [
@@ -26503,102 +26452,6 @@ function AnimatedMeme({ lang, remainingMs, doneCount, totalCount, panicSubjectsC
 				"aria-label": t.tapHint,
 				className: "group relative flex items-center justify-center w-44 h-44 sm:w-48 sm:h-48 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-stone-900 active:scale-95 transition-transform cursor-pointer select-none touch-manipulation",
 				children: [
-					!allDone && panicLevel >= 45 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(motion.svg, {
-						viewBox: "0 0 180 180",
-						className: "pointer-events-none absolute inset-0 w-full h-full",
-						"aria-hidden": "true",
-						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(motion.path, {
-								d: "M126 38 C126 38 132 48 132 52 A6 6 0 1 1 120 52 C120 48 126 38 126 38 Z",
-								fill: "#38bdf8",
-								stroke: "#1c1917",
-								strokeWidth: "1.5",
-								animate: {
-									y: [
-										0,
-										14,
-										0
-									],
-									opacity: [
-										0,
-										1,
-										0
-									]
-								},
-								transition: {
-									duration: panicLevel >= 75 ? .9 : 1.6,
-									repeat: 1e400,
-									ease: "easeIn"
-								}
-							}),
-							panicLevel >= 70 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(motion.path, {
-								d: "M66 44 C66 44 71 52 71 55 A5 5 0 1 1 61 55 C61 52 66 44 66 44 Z",
-								fill: "#38bdf8",
-								stroke: "#1c1917",
-								strokeWidth: "1.5",
-								animate: {
-									y: [
-										0,
-										16,
-										0
-									],
-									opacity: [
-										0,
-										1,
-										0
-									]
-								},
-								transition: {
-									duration: 1.1,
-									repeat: 1e400,
-									delay: .45,
-									ease: "easeIn"
-								}
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(motion.g, {
-								stroke: "#dc2626",
-								strokeWidth: "2.8",
-								strokeLinecap: "round",
-								animate: {
-									opacity: [
-										.4,
-										1,
-										.4
-									],
-									scale: [
-										.95,
-										1.06,
-										.95
-									]
-								},
-								transition: {
-									duration: .7,
-									repeat: 1e400
-								},
-								style: { transformOrigin: "132px 28px" },
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
-										x1: "130",
-										y1: "16",
-										x2: "136",
-										y2: "6"
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
-										x1: "140",
-										y1: "22",
-										x2: "150",
-										y2: "16"
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
-										x1: "142",
-										y1: "32",
-										x2: "154",
-										y2: "32"
-									})
-								]
-							})
-						]
-					}),
 					allDone && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(motion.svg, {
 						viewBox: "0 0 64 40",
 						className: "pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 w-12 h-8 z-20",
@@ -26691,8 +26544,8 @@ function AnimatedMeme({ lang, remainingMs, doneCount, totalCount, panicSubjectsC
 							scale: 1,
 							x: [
 								0,
-								-trembleAmp,
-								trembleAmp,
+								-1,
+								1,
 								0
 							],
 							y: [
@@ -26703,8 +26556,8 @@ function AnimatedMeme({ lang, remainingMs, doneCount, totalCount, panicSubjectsC
 							],
 							rotate: [
 								0,
-								-1.5,
-								1.5,
+								-1.2,
+								1.2,
 								0
 							]
 						},
@@ -26715,17 +26568,17 @@ function AnimatedMeme({ lang, remainingMs, doneCount, totalCount, panicSubjectsC
 								damping: 16
 							},
 							x: {
-								duration: trembleDuration,
+								duration: 1.8,
 								repeat: 1e400,
 								ease: "easeInOut"
 							},
 							y: {
-								duration: trembleDuration * 1.3,
+								duration: 2.2,
 								repeat: 1e400,
 								ease: "easeInOut"
 							},
 							rotate: {
-								duration: trembleDuration * 1.6,
+								duration: 2.6,
 								repeat: 1e400,
 								ease: "easeInOut"
 							}
@@ -26749,48 +26602,9 @@ function AnimatedMeme({ lang, remainingMs, doneCount, totalCount, panicSubjectsC
 					})
 				]
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "w-full space-y-2",
-				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex items-center justify-between text-xs",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-							className: "text-stone-600 dark:text-stone-400",
-							children: [
-								t.stressMeter,
-								" · ",
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", {
-									className: "font-bold text-stone-900 dark:text-stone-100",
-									children: statusLabel
-								})
-							]
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-							className: "font-mono-num tabular-nums font-bold text-stone-900 dark:text-stone-100",
-							children: [formatNum(panicLevel, useArabicNumerals), "%"]
-						})]
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "h-3 w-full rounded-full border-2 border-stone-900 dark:border-stone-500 bg-stone-100 dark:bg-zinc-900 overflow-hidden",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(motion.div, {
-							className: "h-full",
-							animate: { width: `${panicLevel}%` },
-							transition: {
-								duration: .4,
-								ease: [
-									.16,
-									1,
-									.3,
-									1
-								]
-							},
-							style: { backgroundColor: allDone ? "#16a34a" : panicLevel >= 75 ? "#dc2626" : panicLevel >= 45 ? "#f59e0b" : "#facc15" }
-						})
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-						className: "text-center text-xs text-stone-500 dark:text-stone-400",
-						children: t.tapHint
-					})
-				]
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				className: "text-center text-xs text-stone-500 dark:text-stone-400",
+				children: t.tapHint
 			})
 		]
 	});
@@ -27566,17 +27380,7 @@ function ScheduleSection({ lang, subjects, activeExamId, nowMs, useArabicNumeral
 	});
 }
 // src/components/SubjectsPlanner.tsx
-var CONFIDENCE_STYLE = {
-	confident: "bg-emerald-200 dark:bg-emerald-500/25 text-stone-950 dark:text-emerald-200 border-stone-900 dark:border-emerald-400",
-	okay: "bg-yellow-300 dark:bg-amber-500/25 text-stone-950 dark:text-amber-200 border-stone-900 dark:border-amber-400",
-	panic: "bg-red-300 dark:bg-red-500/25 text-stone-950 dark:text-red-200 border-stone-900 dark:border-red-400"
-};
-var CONFIDENCE_IDS = [
-	"confident",
-	"okay",
-	"panic"
-];
-function SubjectsPlanner({ lang, subjects, customTasks, focusedSubjectId, useArabicNumerals, onToggleDone, onToggleLessonKey, onSetUnitLessonsDone, onChangeConfidence, onUpdateNotes, onAddSubject, onDeleteSubject, onAddCustomTask, onToggleCustomTask, onDeleteCustomTask, onImportBackup, onExportBackup, onResetProgress, trackerLinked }) {
+function SubjectsPlanner({ lang, subjects, customTasks, focusedSubjectId, useArabicNumerals, onToggleDone, onToggleLessonKey, onSetUnitLessonsDone, onUpdateNotes, onAddSubject, onDeleteSubject, onAddCustomTask, onToggleCustomTask, onDeleteCustomTask, onImportBackup, onExportBackup, onResetProgress, trackerLinked }) {
 	const t = STRINGS[lang];
 	const [filter, setFilter] = (0, import_react.useState)("all");
 	const [query, setQuery] = (0, import_react.useState)("");
@@ -28076,29 +27880,13 @@ function SubjectsPlanner({ lang, subjects, customTasks, focusedSubjectId, useAra
 									className: "sm:hidden min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-stone-700 dark:text-stone-200 hover:bg-yellow-200 dark:hover:bg-zinc-800 transition-colors shrink-0 cursor-pointer",
 									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronDown, { className: `w-5 h-5 transition-transform duration-200 ${expanded ? "rotate-180" : ""}` })
 								})]
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "flex items-center justify-between sm:justify-end gap-2",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-									className: "grid grid-cols-3 sm:flex w-full sm:w-auto items-center gap-1",
-									role: "group",
-									"aria-label": subjTitle,
-									children: CONFIDENCE_IDS.map((confId) => {
-										const selected = subject.confidence === confId;
-										return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-											type: "button",
-											onClick: () => onChangeConfidence(subject.id, confId),
-											className: `min-h-[38px] sm:min-h-0 px-2 py-1 sm:py-0.5 rounded-md border-2 text-xs sm:text-[11px] font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${selected ? CONFIDENCE_STYLE[confId] : "border-stone-300/70 dark:border-stone-700 sm:border-transparent text-stone-600 dark:text-stone-400 hover:border-stone-400"}`,
-											children: t.confidenceLabels[confId]
-										}, confId);
-									})
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-									type: "button",
-									onClick: () => setExpandedId(expanded ? null : subject.id),
-									"aria-expanded": expanded,
-									"aria-label": subjTitle,
-									className: "hidden sm:flex p-1.5 rounded-lg text-stone-700 dark:text-stone-200 hover:bg-yellow-200 dark:hover:bg-zinc-800 transition-colors cursor-pointer",
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronDown, { className: `w-4 h-4 transition-transform duration-200 ${expanded ? "rotate-180" : ""}` })
-								})]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								onClick: () => setExpandedId(expanded ? null : subject.id),
+								"aria-expanded": expanded,
+								"aria-label": subjTitle,
+								className: "hidden sm:flex p-1.5 rounded-lg text-stone-700 dark:text-stone-200 hover:bg-yellow-200 dark:hover:bg-zinc-800 transition-colors cursor-pointer shrink-0",
+								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronDown, { className: `w-4 h-4 transition-transform duration-200 ${expanded ? "rotate-180" : ""}` })
 							})]
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AnimatePresence, {
 							initial: false,
@@ -67234,7 +67022,7 @@ function readInitialLang() {
 	}
 }
 function App() {
-	const { settings, exams, subjects, customTasks, user, syncState, trackerLinked, authError, signInWithGoogle, signOutUser, patchSettings, incrementMemePokes, recordFocusSession, addExam, deleteExam, toggleSubjectDone, toggleLessonKey, setUnitLessonsDone, changeConfidence, updateNotes, addSubject, deleteSubject, addCustomTask, toggleCustomTask, deleteCustomTask, resetAllProgress, importJsonBackup, exportJsonBackup } = useSyncedWorkspace();
+	const { settings, exams, subjects, customTasks, user, syncState, trackerLinked, authError, signInWithGoogle, signOutUser, patchSettings, incrementMemePokes, recordFocusSession, addExam, deleteExam, toggleSubjectDone, toggleLessonKey, setUnitLessonsDone, updateNotes, addSubject, deleteSubject, addCustomTask, toggleCustomTask, deleteCustomTask, resetAllProgress, importJsonBackup, exportJsonBackup } = useSyncedWorkspace();
 	const [lang, setLang] = (0, import_react.useState)(readInitialLang);
 	const [mobileTab, setMobileTab] = (0, import_react.useState)("countdown");
 	const [skipNextTime, setSkipNextTime] = (0, import_react.useState)(readSkipIntro);
@@ -67385,7 +67173,6 @@ function App() {
 	}, [exams, nowMs]);
 	const doneCount = (0, import_react.useMemo)(() => subjects.filter((s) => s.done).length, [subjects]);
 	const remainingSubjectsCount = (0, import_react.useMemo)(() => subjects.filter((s) => !s.done && !passedSubjectIds.has(s.id)).length, [subjects, passedSubjectIds]);
-	const panicSubjectsCount = (0, import_react.useMemo)(() => subjects.filter((s) => !s.done && !passedSubjectIds.has(s.id) && s.confidence === "panic").length, [subjects, passedSubjectIds]);
 	const syncLabel = syncState === "synced" ? t.syncSynced : syncState === "syncing" ? t.syncSyncing : syncState === "error" ? t.syncError : t.syncLocal;
 	const mobileNavItems = [
 		{
@@ -67536,7 +67323,6 @@ function App() {
 								remainingMs,
 								doneCount,
 								totalCount: subjects.length,
-								panicSubjectsCount,
 								focusActive,
 								pokes: settings.memePokes,
 								useArabicNumerals: effectiveArabicNumerals,
@@ -67558,7 +67344,6 @@ function App() {
 								onToggleDone: handleToggleSubject,
 								onToggleLessonKey: handleToggleLessonKey,
 								onSetUnitLessonsDone: setUnitLessonsDone,
-								onChangeConfidence: changeConfidence,
 								onUpdateNotes: updateNotes,
 								onAddSubject: (name, chaptersTotal) => void addSubject(name, chaptersTotal),
 								onDeleteSubject: (id) => void deleteSubject(id),
